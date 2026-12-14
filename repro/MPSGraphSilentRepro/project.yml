@@ -1,0 +1,34 @@
+# XcodeGen project for the MPSGraph silent-output reproducer.
+# Generate: xcodegen generate   (then open MPSGraphSilentRepro.xcodeproj, set your own signing team, run on an iPhone)
+# No signing team is written here; pass DEVELOPMENT_TEAM on the xcodebuild command line or pick it in Xcode.
+name: MPSGraphSilentRepro
+options:
+  bundleIdPrefix: com.pingstory
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MPSGraphSilentRepro:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: Sources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: MPSGraph Repro
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "2"
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_NAME: MPSGraphSilentRepro
+        PRODUCT_BUNDLE_IDENTIFIER: com.pingstory.mpsgraphsilentrepro
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
