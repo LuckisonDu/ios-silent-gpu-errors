@@ -1,6 +1,6 @@
 # Results
 
-Phones: iPhone 12 (A14, four units), iPhone 12 Pro (A14, 6 GB), iPhone 13 (A15); iOS 27.0.1 to 27.2.1; December
+Phones: iPhone 12 (A14, four units), iPhone 12 Pro (A14, 6 GB), iPhone 13 (A15); iOS 27.0.1 to 27.2.1 (the iPhone 12 Pro ran iOS 26.5.2); December
 2026. "Hot" = thermal state Serious; runs stop at Critical. Nothing is injected unless stated, there is no added
 load and no app switching.
 

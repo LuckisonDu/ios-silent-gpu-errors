@@ -13,7 +13,7 @@ measurements behind them.
 | **ShadowStep** (`Sources/ShadowStep`) | Checks a GPU training result on the CPU before it is used: one random ±1 projection of the update, or a full CPU recomputation | One projection: O(rows·cols), instead of O(rows·cols·batch) for the step |
 | **Reproducer** (`repro/MPSGraphSilentRepro`) | iOS app: after iOS stops GPU work twice on a queue, `MPSGraph.run` returns zeros with no error, while `encode` + command-buffer status and `runAsync` report the error | — |
 
-## What we measured (iPhone 12 / 12 Pro / 13, iOS 27.2.1, December 2026)
+## What we measured (iPhone 12 / 12 Pro / 13, iOS 26.5.2 and 27.2.1, December 2026)
 
 All numbers are from our own runs. One training step of a single attention layer (32,768 positions × 256 features,
 MPSGraph fused attention) puts 3 to 4 seconds of GPU work into one command buffer.
@@ -72,8 +72,8 @@ swift build -c release
 * ShadowStep's projection check is probabilistic: one ±1 vector misses a single wrong entry 5× the tolerance with
   probability at most about 1.2 × 10⁻⁴, but errors that cancel can be missed with probability up to 1/2 per
   vector ([`THEORY.md`](THEORY.md)). The probe is derived from the step number; it is not secret.
-* Phones: iPhone 12 (A14), iPhone 12 Pro (A14) and iPhone 13 (A15), iOS 27. We have not tested newer chips or
-  Android.
+* Phones: iPhone 12 (A14), iPhone 12 Pro (A14) and iPhone 13 (A15), iOS 26.5.2 and 27. We have not tested newer
+  chips or Android.
 
 ## Status of other frameworks (read from their source, December 2026)
 
