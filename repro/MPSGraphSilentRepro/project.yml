@@ -3,7 +3,7 @@
 # No signing team is written here; pass DEVELOPMENT_TEAM on the xcodebuild command line or pick it in Xcode.
 name: MPSGraphSilentRepro
 options:
-  bundleIdPrefix: com.pingstory
+  bundleIdPrefix: com.example
   developmentLanguage: en
   deploymentTarget:
     iOS: "16.0"
@@ -28,7 +28,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: MPSGraphSilentRepro
-        PRODUCT_BUNDLE_IDENTIFIER: com.pingstory.mpsgraphsilentrepro
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.mpsgraphsilentrepro
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
