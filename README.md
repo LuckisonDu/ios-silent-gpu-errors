@@ -11,6 +11,7 @@ measurements behind them.
 |---|---|---|
 | **Klaxon** (`Sources/Klaxon`) | Hooks `-commit` on the process's Metal command buffers, works out which buffers belong to a call (including those committed by framework threads), waits for them and throws if any failed | A completion handler per buffer; overhead measured on a Mac with Core ML models, see `tools/` |
 | **ShadowStep** (`Sources/ShadowStep`) | Checks a GPU training result on the CPU before it is used: one random ±1 projection of the update, or a full CPU recomputation | One projection: O(rows·cols), instead of O(rows·cols·batch) for the step |
+| **FullTrainingCheck** (`Sources/ShadowStep/FullTrainingCheck.swift`) | ShadowStep for a fully trained attention stack: checks the forward pass, the backward pass and every weight update of one step against the GPU's own inputs to each stage | O(L·d) per check, plus 64 sampled attention rows |
 | **Reproducer** (`repro/MPSGraphSilentRepro`) | iOS app: after iOS stops GPU work twice on a queue, `MPSGraph.run` returns zeros with no error, while `encode` + command-buffer status and `runAsync` report the error | — |
 
 ## What we measured (iPhone 12 / 12 Pro / 13, iOS 26.5.2 and 27.2.1, December 2026)
@@ -25,6 +26,7 @@ MPSGraph fused attention) puts 3 to 4 seconds of GPU work into one command buffe
 | ShadowStep projection check, retry, CPU fallback after 3 failures | 534 | 0 |
 | Split the attention into 2 to 64 short GPU tasks, read each task's status | 1,022 | 0 |
 | Real text (Pride and Prejudice): synchronous `run` or last status / ShadowStep / split into 16 | 554 / 134 / 77 | 386 / 0 / 0 |
+| Full model, every layer trained (4 layers, written-out attention, 4,096 positions): take every result / FullTrainingCheck + retry, skip after 3 | 3,467 / 4,415 | 8 / 0 |
 
 What iOS does (Klaxon records every buffer):
 
@@ -37,6 +39,13 @@ What iOS does (Klaxon records every buffer):
 * When the framework itself splits the step into short buffers (a 2-layer character Transformer, 21 buffers of
   15 to 35 ms per step), we saw 0 failed buffers in 116,250 on hot phones, and the final weights were
   bit-identical across runs.
+
+* **Full-model training fails too.** MPSGraph cannot differentiate its fused attention, so full training spells it out and the
+  GPU work is split into 11 buffers per step. Hot phones still lost buffers: 64 of 7,882 steps (6 phones), with 0 errors
+  reported by MPSGraph. FullTrainingCheck flagged all 64 (95% CI 94–100%) and none of the 7,818 clean steps (95% upper bound
+  0.05%); the check took a median 15% of the GPU time.
+* **A Mac does not do this.** On an M4 Mac (macOS 26.6.2) one 21.6-second fused-attention buffer finished correctly 12 of 12
+  times, so cutting long GPU work is an iOS policy, not a property of the Apple GPU or of MPSGraph.
 
 More detail and the limits of these tests: [`RESULTS.md`](RESULTS.md).
 
@@ -62,6 +71,7 @@ Self-tests (macOS; no iPhone needed):
 ```
 swift build -c release
 .build/release/shadowstep-selftest    # 80 clean checks, 0 false alarms; 360 wrong results, 0 missed
+.build/release/fulltraining-selftest  # 20 exact training steps, 0 false alarms; 12 kinds of wrong result, 240 of 240 caught
 .build/release/klaxon-selftest        # provokes GPU failures on purpose; about 30 s
 ```
 
@@ -72,6 +82,9 @@ swift build -c release
 * ShadowStep's projection check is probabilistic: one ±1 vector misses a single wrong entry 5× the tolerance with
   probability at most about 1.2 × 10⁻⁴, but errors that cancel can be missed with probability up to 1/2 per
   vector ([`THEORY.md`](THEORY.md)). The probe is derived from the step number; it is not secret.
+* FullTrainingCheck is written for one model shape (residual attention layers, a linear output layer, mean squared error,
+  plain SGD). Other layers need their own identities. It samples 64 attention rows, so a wrong value in a row it did not
+  sample is caught only through the projections.
 * Phones: iPhone 12 (A14), iPhone 12 Pro (A14) and iPhone 13 (A15), iOS 26.5.2 and 27. We have not tested newer
   chips or Android.
 

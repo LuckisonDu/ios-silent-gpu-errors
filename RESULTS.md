@@ -89,6 +89,34 @@ Qwen2.5-0.5B-Instruct Q8_0 answering the same 6,404-token prompt again and again
 buffer failed in a long prompt step, llama.cpp returned an error code (−3) and failed every later call. Silently
 changed answers: 0.
 
+## 5. Full-model training (every layer trained)
+
+MPSGraph cannot differentiate its fused `scaledDotProductAttention`: asking for the gradient with respect to the value
+weights stops with "Couldn't get gradient Tensor for tensor of op". So full training writes attention out as
+softmax(s·Q·Kᵀ)·V. Model: 4 residual attention layers (256 features, 4,096 positions), every layer's Wq, Wk, Wv and
+the output layer Wo trained with SGD (learning rate 2; 20 diverged at step 2, 0.5 / 2 / 5 all trained without a flag).
+Pride and Prejudice, 4 batches in turn. MPSGraph split each step into 11 command buffers; one step took 0.5 to 2.0 s of
+GPU time. 6 phones, 3 rounds, 36 runs, 7,882 steps.
+
+| Arm | Steps | Steps with a failed buffer (Klaxon) | Flagged by FullTrainingCheck | Wrong results used |
+|---|---|---|---|---|
+| Take every result (check recorded only) | 3,467 | 8 | 8 | 8 |
+| FullTrainingCheck, retry on the GPU, skip the step after 3 failures | 4,415 | 56 | 56 | 0 (16 fixed by a retry, 40 skipped) |
+
+* All 64 failed steps were flagged (95% CI 94.4–100%). In the 7,818 clean steps: 0 false alarms (95% upper bound
+  0.047%); the largest clean check value was 2.0 × 10⁻³ against a tolerance of 10⁻². MPSGraph reported 0 errors.
+* Every failed buffer had Metal error code 1, the same code as all 3,162 failed buffers of the frozen-backbone 4-layer runs.
+* Failures came on phones that were already hot, often in the first steps of a run that started right after another.
+  The third round therefore ran 120 s without checking first and then the checked arm.
+* The check took a median 15% of the GPU time per step (87 to 140 ms on the CPU).
+* Loss still went down in both arms (0.147 → 0.004 to 0.008).
+
+## 6. Mac control
+
+On an M4 Mac (macOS 26.6.2) one fused-attention training step made 21.6 seconds long (131,072 positions) finished
+12 of 12 times with status "completed", the output was always written, and 64 sampled rows matched the CPU to
+9.3 × 10⁻⁶. So the cut seen on iPhones is an iOS policy, not a limit of the Apple GPU or of MPSGraph.
+
 ## Other frameworks
 
 Read from their source (default branch, 2026-12-09; llama.cpp re-checked 2026-12-14). Not run.
